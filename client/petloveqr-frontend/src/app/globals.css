@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+.input {
+  @apply w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-pink-400;
+}
+
+
 :root {
   --background: #ffffff;
   --foreground: #171717;

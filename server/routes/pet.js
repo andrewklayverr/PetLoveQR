@@ -2,26 +2,30 @@ const express = require('express');
 const router = express.Router();
 const Pet = require('../models/Pet');
 const QRCode = require('qrcode');
+const multer = require('multer');
+const { storage } = require('../cloudinary'); 
 
-router.post('/create', async (req, res) => {
+const upload = multer({ storage });
+
+router.post('/pet/create', upload.single('photo'), async (req, res) => {
   try {
-    const dadosDoPet = req.body;
-    const novoPet = new Pet(dadosDoPet);
-    await novoPet.save();
+    const { petName, ownerName, startDate, message, musicUrl } = req.body;
+    const photoUrl = req.file.path; 
 
-    const linkDoPet = `https://petloveqr.com/pet/${novoPet._id}`;
-    const qrCodeGerado = await QRCode.toDataURL(linkDoPet);
-    novoPet.qrCodeUrl = qrCodeGerado;
-    await novoPet.save();
-
-    res.status(201).json({
-      mensagem: 'Pet criado com sucesso!',
-      pet: novoPet
+    const newPet = new Pet({
+      petName,
+      ownerName,
+      startDate,
+      message,
+      musicUrl,
+      photos: [photoUrl],
     });
 
-  } catch (erro) {
-    console.error('Erro ao criar pet:', erro);
-    res.status(500).json({ erro: 'Não foi possível criar o pet' });
+    await newPet.save();
+    res.json({ id: newPet._id });
+  } catch (err) {
+    console.error('Erro ao criar pet:', err);
+    res.status(500).json({ error: 'Erro ao criar pet' });
   }
 });
 
@@ -37,29 +41,5 @@ router.get('/:id', async (req, res) => {
     res.status(500).json({ erro: 'Erro ao buscar pet' });
   }
 });
-
-/*router.put('/:id', async (req, res) => {
-  try {
-    const petId = req.params.id;
-    const novosDados = req.body;
-
-    const petAtualizado = await Pet.findByIdAndUpdate(petId, novosDados, {
-      new: true,
-      runValidators: true
-    });
-
-    if (!petAtualizado) {
-      return res.status(404).json({ erro: 'Pet não encontrado' });
-    }
-
-    res.json({
-      mensagem: 'Pet atualizado com sucesso!',
-      pet: petAtualizado
-    });
-  } catch (erro) {
-    console.error('Erro ao atualizar pet:', erro);
-    res.status(500).json({ erro: 'Erro ao atualizar pet' });
-  }
-});*/
 
 module.exports = router;
